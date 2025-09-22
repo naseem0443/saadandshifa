@@ -47,7 +47,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     cookie: {
       secure: process.env.NODE_ENV === 'production',
       httpOnly: true,
-      sameSite: 'strict',
+      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
   }));
@@ -84,6 +84,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       req.session.isAdmin = true;
       req.session.userId = user.id;
+      console.log('Login successful - Session ID:', req.sessionID);
+      console.log('Login successful - Setting isAdmin:', true);
       res.json({ message: 'Login successful', user: { id: user.id, username: user.username } });
     } catch (error) {
       console.error('Login error:', error);
@@ -101,6 +103,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get('/api/admin/check', (req, res) => {
+    console.log('Session check - Session ID:', req.sessionID);
+    console.log('Session check - isAdmin:', req.session.isAdmin);
+    console.log('Session check - userId:', req.session.userId);
     res.json({ isAuthenticated: !!req.session.isAdmin });
   });
 
