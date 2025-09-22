@@ -1,65 +1,20 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import ProductCard from './ProductCard';
+import { useQuery } from '@tanstack/react-query';
 
-// todo: remove mock functionality
-const mockProducts = [
-  {
-    id: "1",
-    name: "Premium Coral Kurta Set",
-    description: "Traditional cotton kurta with matching pajama in elegant coral color",
-    price: 2999,
-    originalPrice: 3499,
-    image: "/api/placeholder/300/400",
-    category: "men",
-    fabric: "Cotton"
-  },
-  {
-    id: "2", 
-    name: "Elegant Gray Kurta Set",
-    description: "Premium linen kurta with contemporary styling for modern occasions",
-    price: 3499,
-    image: "/api/placeholder/300/400",
-    category: "men",
-    fabric: "Linen"
-  },
-  {
-    id: "3",
-    name: "Fresh Green Kurta",
-    description: "Soft cotton kurta perfect for casual occasions in refreshing green",
-    price: 2799,
-    image: "/api/placeholder/300/400", 
-    category: "men",
-    fabric: "Cotton"
-  },
-  {
-    id: "4",
-    name: "Designer Plaid Kurta",
-    description: "Contemporary plaid pattern with traditional cut in premium fabric",
-    price: 3199,
-    image: "/api/placeholder/300/400",
-    category: "men", 
-    fabric: "Silk"
-  },
-  {
-    id: "5",
-    name: "Traditional White Kurta Set",
-    description: "Classic white cotton kurta with elegant embroidery details",
-    price: 2599,
-    image: "/api/placeholder/300/400",
-    category: "men",
-    fabric: "Cotton"
-  },
-  {
-    id: "6",
-    name: "Royal Blue Silk Kurta",
-    description: "Luxurious silk kurta in royal blue with gold accents",
-    price: 4299,
-    originalPrice: 4999,
-    image: "/api/placeholder/300/400",
-    category: "men",
-    fabric: "Silk"
-  }
-];
+interface Product {
+  id: string;
+  name: string;
+  description: string;
+  price: string;
+  originalPrice?: string;
+  categoryId: string;
+  fabric: string;
+  image: string;
+  isActive: boolean;
+  stock: number;
+  createdAt: string;
+}
 
 interface ProductGridProps {
   selectedCategory?: string;
@@ -68,12 +23,68 @@ interface ProductGridProps {
 }
 
 export default function ProductGrid({ selectedCategory = "all", onAddToCart, onWhatsAppOrder }: ProductGridProps) {
-  const [filteredProducts] = useState(() => {
-    if (selectedCategory === "all") return mockProducts;
-    return mockProducts.filter(product => 
-      product.fabric.toLowerCase() === selectedCategory.toLowerCase()
-    );
+  // Fetch products from database
+  const { data: products = [], isLoading, error } = useQuery<Product[]>({
+    queryKey: ['/api/products']
   });
+
+  // Filter and transform products
+  const filteredProducts = useMemo(() => {
+    let filtered = products.filter(product => product.isActive && product.stock > 0);
+    
+    if (selectedCategory !== "all") {
+      filtered = filtered.filter(product => 
+        product.fabric.toLowerCase() === selectedCategory.toLowerCase()
+      );
+    }
+    
+    // Transform to match ProductCard interface
+    return filtered.map(product => ({
+      id: product.id,
+      name: product.name,
+      description: product.description,
+      price: parseInt(product.price),
+      originalPrice: product.originalPrice ? parseInt(product.originalPrice) : undefined,
+      image: product.image,
+      category: product.fabric.toLowerCase(),
+      fabric: product.fabric
+    }));
+  }, [products, selectedCategory]);
+
+  if (isLoading) {
+    return (
+      <section className="py-12 px-4">
+        <div className="container mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="bg-muted rounded-lg aspect-[3/4] mb-4"></div>
+                <div className="space-y-2">
+                  <div className="h-4 bg-muted rounded w-3/4"></div>
+                  <div className="h-3 bg-muted rounded w-1/2"></div>
+                  <div className="h-6 bg-muted rounded w-1/3"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="py-12 px-4">
+        <div className="container mx-auto">
+          <div className="text-center py-12">
+            <p className="text-destructive text-lg" data-testid="text-error">
+              Error loading products. Please try again later.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-12 px-4">
@@ -89,7 +100,7 @@ export default function ProductGrid({ selectedCategory = "all", onAddToCart, onW
           ))}
         </div>
         
-        {filteredProducts.length === 0 && (
+        {filteredProducts.length === 0 && !isLoading && (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg" data-testid="text-no-products">
               No products found in this category.

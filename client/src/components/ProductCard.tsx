@@ -32,13 +32,51 @@ export default function ProductCard({
     onAddToCart?.(id);
   };
 
-  const handleWhatsAppOrder = () => {
-    const product = { id, name, price };
+  const handleWhatsAppOrder = async () => {
+    const product = { id, name, price, fabric, description };
     console.log('WhatsApp order:', product);
     onWhatsAppOrder?.(product);
     
-    // Create WhatsApp message
-    const message = `Hi! I'm interested in ordering the ${name} (₦${price.toLocaleString()}). Please provide more details about availability and delivery.`;
+    // Create enhanced WhatsApp message
+    const productDetails = `
+Product: ${name}
+Fabric: ${fabric}
+Description: ${description}
+Price: ₦${price.toLocaleString()}
+${originalPrice ? `Original Price: ₦${originalPrice.toLocaleString()}` : ''}
+Product ID: ${id}`;
+
+    const message = `Hello SHAAD-n-SHIFA! 👋
+
+I'm interested in ordering:${productDetails}
+
+Please let me know about:
+• Available sizes
+• Delivery options and timeline
+• Payment methods
+• Any customization options
+
+Thank you!`;
+    
+    // Save order to database first
+    try {
+      const orderData = {
+        productId: id,
+        quantity: 1,
+        totalAmount: price.toString(),
+        whatsappMessage: message,
+        status: 'pending'
+      };
+      
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(orderData)
+      });
+    } catch (error) {
+      console.log('Order tracking failed, but continuing with WhatsApp');
+    }
+    
     const whatsappUrl = `https://wa.me/2348147485879?text=${encodeURIComponent(message)}`;
     window.open(whatsappUrl, '_blank');
   };
