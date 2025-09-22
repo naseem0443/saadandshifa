@@ -101,9 +101,6 @@ export default function AdminLogin() {
               {loginMutation.isPending ? 'Logging in...' : 'Login'}
             </Button>
           </form>
-          <div className="mt-4 text-center text-sm text-muted-foreground">
-            <p data-testid="text-demo-credentials">Demo: admin / saad@789</p>
-          </div>
         </CardContent>
       </Card>
     </div>

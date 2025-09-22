@@ -69,7 +69,7 @@ export default function AdminDashboard() {
   const [imageFile, setImageFile] = useState<File | null>(null);
 
   // Check authentication
-  const { data: authCheck, isLoading: authLoading } = useQuery({
+  const { data: authCheck, isLoading: authLoading } = useQuery<{isAuthenticated: boolean}>({
     queryKey: ['/api/admin/check'],
     retry: false
   });
