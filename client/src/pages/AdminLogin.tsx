@@ -20,6 +20,7 @@ export default function AdminLogin() {
       const response = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // Include cookies in request
         body: JSON.stringify(credentials)
       });
       if (!response.ok) {
@@ -33,7 +34,10 @@ export default function AdminLogin() {
         title: "Login successful",
         description: "Welcome to the admin panel"
       });
-      setLocation('/admin');
+      // Add a small delay to ensure session is set before redirect
+      setTimeout(() => {
+        setLocation('/admin');
+      }, 100);
     },
     onError: (error: any) => {
       toast({

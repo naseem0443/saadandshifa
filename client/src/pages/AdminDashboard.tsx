@@ -71,7 +71,13 @@ export default function AdminDashboard() {
   // Check authentication
   const { data: authCheck, isLoading: authLoading } = useQuery<{isAuthenticated: boolean}>({
     queryKey: ['/api/admin/check'],
-    retry: false
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch('/api/admin/check', {
+        credentials: 'include' // Include cookies for session
+      });
+      return response.json();
+    }
   });
 
   useEffect(() => {
@@ -99,7 +105,10 @@ export default function AdminDashboard() {
   // Mutations
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch('/api/admin/logout', { method: 'POST' });
+      const response = await fetch('/api/admin/logout', { 
+        method: 'POST',
+        credentials: 'include'
+      });
       return response.json();
     },
     onSuccess: () => {
