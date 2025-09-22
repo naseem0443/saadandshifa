@@ -38,30 +38,29 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure session middleware
   app.use(session({
-    secret: process.env.SESSION_SECRET || 'default-secret-key',
+    secret: process.env.SESSION_SECRET || (() => {
+      console.error('ERROR: SESSION_SECRET environment variable is required for security');
+      process.exit(1);
+    })(),
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: false, // Set to true in production with HTTPS
+      secure: process.env.NODE_ENV === 'production',
       httpOnly: true,
+      sameSite: 'strict',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
   }));
 
-  // Create default admin user if it doesn't exist
+  // Check if admin user exists, warn if none found
   app.use(async (req, res, next) => {
     try {
       const existingAdmin = await storage.getUserByUsername('admin');
       if (!existingAdmin) {
-        const hashedPassword = await bcrypt.hash('saad@789', 10);
-        await storage.createUser({
-          username: 'admin',
-          password: hashedPassword
-        });
-        console.log('Default admin user created');
+        console.warn('WARNING: No admin user found. Please create an admin user via database or use the admin setup endpoint.');
       }
     } catch (error) {
-      console.error('Error creating default admin user:', error);
+      console.error('Error checking for admin user:', error);
     }
     next();
   });
